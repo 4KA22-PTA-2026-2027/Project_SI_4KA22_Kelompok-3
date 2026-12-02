@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Admin - Elite Sigmatech</title>
+<style>
+  :root {
+    --navy: #0A2540; --biru: #1976D2; --biru-muda: #E3F2FD;
+    --hijau: #2E7D32; --merah: #C62828; --abu: #757575;
+    --latar: #F5F7FA; --putih: #fff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+  body { background: var(--latar); color: var(--navy); }
+
+  /* Login */
+  #login-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--navy); }
+  .login-card { background: var(--putih); padding: 32px; border-radius: 16px; width: 360px; }
+  .login-card h1 { text-align: center; font-size: 20px; margin-bottom: 4px; }
+  .login-card p { text-align: center; color: var(--abu); font-size: 13px; margin-bottom: 24px; }
+  input, select, textarea { width: 100%; padding: 10px 14px; border: 1px solid #e0e0e0; border-radius: 10px; margin-bottom: 12px; font-size: 14px; background: #F0F2F5; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--biru-muda); }
+  .btn { display: inline-block; padding: 10px 18px; background: var(--biru); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn:hover { opacity: .9; }
+  .btn-outline { background: transparent; border: 1px solid var(--biru); color: var(--biru); }
+  .btn-merah { background: var(--merah); }
+  .btn-hijau { background: var(--hijau); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+  /* Layout */
+  #app { display: none; }
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 240px; background: var(--navy); color: #fff; padding: 20px 0; }
+  .sidebar .logo { padding: 0 20px 20px; font-size: 18px; font-weight: bold; border-bottom: 1px solid rgba(255,255,255,.1); margin-bottom: 12px; }
+  .sidebar .logo span { color: var(--biru); }
+  .sidebar a { display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: rgba(255,255,255,.75); text-decoration: none; font-size: 14px; }
+  .sidebar a.aktif, .sidebar a:hover { background: rgba(255,255,255,.08); color: #fff; border-left: 3px solid var(--biru); }
+  .main { margin-left: 240px; padding: 24px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .topbar h2 { font-size: 22px; }
+  .topbar .user { font-size: 13px; color: var(--abu); }
+
+  /* Kartu ringkasan */
+  .ringkasan { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .kartu-ringkasan { background: var(--putih); border-radius: 12px; padding: 18px; border: 1px solid #e0e0e0; }
+  .kartu-ringkasan .angka { font-size: 26px; font-weight: bold; color: var(--biru); }
+  .kartu-ringkasan .label { font-size: 12px; color: var(--abu); margin-top: 4px; }
+
+  .panel { background: var(--putih); border-radius: 12px; border: 1px solid #e0e0e0; padding: 18px; margin-bottom: 20px; }
+  .panel .judul-panel { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .panel h3 { font-size: 16px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 8px; background: var(--biru-muda); color: var(--navy); font-size: 12px; }
+  td { padding: 10px 8px; border-bottom: 1px solid #f0f0f0; }
+  tr:hover td { background: #fafafa; }
+
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .badge-biru { background: var(--biru-muda); color: var(--biru); }
+  .badge-hijau { background: #E8F5E9; color: var(--hijau); }
+  .badge-merah { background: #FFEBEE; color: var(--merah); }
+  .badge-abu { background: #EEEEEE; color: var(--abu); }
+
+  .aksi-cell { display: flex; gap: 6px; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); align-items: center; justify-content: center; z-index: 100; }
+  .modal.aktif { display: flex; }
+  .modal-konten { background: var(--putih); border-radius: 14px; padding: 24px; width: 480px; max-height: 90vh; overflow-y: auto; }
+  .modal-konten h3 { margin-bottom: 16px; }
+  .modal-konten label { font-size: 12px; color: var(--abu); display: block; margin-bottom: 4px; }
+  .modal-aksi { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .img-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; background: var(--biru-muda); }
+  .kosong { text-align: center; color: var(--abu); padding: 24px; font-size: 13px; }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: var(--navy); color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 13px; display: none; z-index: 200; }
+  .search-bar { display: flex; gap: 10px; margin-bottom: 14px; }
+  .search-bar input { margin: 0; flex: 1; background: #fff; }
+  .tab-bar { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab-bar button { padding: 7px 14px; border-radius: 20px; border: 1px solid #e0e0e0; background: #fff; font-size: 12px; cursor: pointer; }
+  .tab-bar button.aktif { background: var(--biru); color: #fff; border-color: var(--biru); }
+
+  /* Dialog kustom (pengganti alert/confirm/prompt browser) */
+  .dialog-overlay { display: none; position: fixed; inset: 0; background: rgba(10,37,64,.45); align-items: center; justify-content: center; z-index: 500; padding: 20px; }
+  .dialog-overlay.aktif { display: flex; animation: fadeIn .15s ease; }
+  .dialog-box { background: #fff; border-radius: 16px; width: 420px; max-width: 100%; box-shadow: 0 12px 40px rgba(0,0,0,.2); animation: slideUp .18s ease; overflow: hidden; }
+  .dialog-header { padding: 20px 22px 0; display: flex; gap: 12px; align-items: flex-start; }
+  .dialog-icon { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .dialog-icon.info { background: var(--biru-muda); color: var(--biru); }
+  .dialog-icon.bahaya { background: #FFEBEE; color: var(--merah); }
+  .dialog-icon.sukses { background: #E8F5E9; color: var(--hijau); }
+  .dialog-icon.tanya { background: #FFF8E1; color: #F57F17; }
+  .dialog-body { padding: 6px 22px 0 74px; }
+  .dialog-body h4 { font-size: 16px; margin-bottom: 6px; color: var(--navy); }
+  .dialog-body p { font-size: 13.5px; color: #555; line-height: 1.55; }
+  .dialog-body label { margin-top: 14px; }
+  .dialog-footer { padding: 18px 22px 20px; display: flex; gap: 10px; justify-content: flex-end; }
+  .dialog-footer .btn { min-width: 96px; }
+  .dialog-footer .btn-ghost { background: #EEF1F5; color: var(--navy); }
+  .dialog-footer .btn-ghost:hover { background: #E3E7ED; }
+  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes slideUp { from { transform: translateY(14px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+</style>
+</head>
+<body>
+
+<!-- LOGIN ADMIN (L-19) -->
+<div id="login-page">
+  <div class="login-card">
+    <h1><span style="color:var(--biru)">Σ</span> ELITE SIGMATECH</h1>
+    <p>Dashboard Admin</p>
+    <input type="text" id="login-username" placeholder="Username">
+    <input type="password" id="login-password" placeholder="Password">
+    <button class="btn" style="width:100%" onclick="loginAdmin()">Masuk</button>
+  </div>
+</div>
+
+<!-- APLIKASI -->
+<div id="app">
+  <div class="sidebar">
+    <div class="logo">ELITE <span>SIGMATECH</span></div>
+    <a href="#" class="aktif" data-page="dashboard" onclick="showPage('dashboard', this)">Dashboard</a>
+    <a href="#" data-page="produk" onclick="showPage('produk', this)">Kelola Produk</a>
+    <a href="#" data-page="kategori" onclick="showPage('kategori', this)">Kategori & Subkategori</a>
+    <a href="#" data-page="pesanan" onclick="showPage('pesanan', this)">Pesanan</a>
+    <a href="#" data-page="pembayaran" onclick="showPage('pembayaran', this)">Verifikasi Pembayaran</a>
+    <a href="#" data-page="rekap" onclick="showPage('rekap', this)">Rekap Bulanan</a>
+    <a href="#" onclick="bukaUbahPassword()">Ubah Password</a>
+    <a href="#" onclick="logout()" style="color:#ef9a9a">Keluar</a>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h2 id="page-title">Dashboard</h2>
+      <span class="user" id="user-info"></span>
+    </div>
+
+    <!-- DASHBOARD (L-20) -->
+    <div id="page-dashboard">
+      <div class="ringkasan" id="ringkasan"></div>
+    </div>
+
+    <!-- PRODUK (L-21..L-23) -->
+    <div id="page-produk" style="display:none">
+      <div class="panel">
+        <div class="judul-panel">
+          <h3>Daftar Produk</h3>
+          <button class="btn btn-sm" onclick="bukaFormProduk()">+ Tambah Produk</button>
+        </div>
+        <div class="search-bar">
+          <input type="text" id="cari-produk" placeholder="Cari produk..." oninput="muatProduk()">
+        </div>
+        <table>
+          <thead><tr><th>Gambar</th><th>Nama</th><th>Kategori</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="tabel-produk"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- KATEGORI (L-24..L-27) -->
+    <div id="page-kategori" style="display:none">
+      <div class="panel">
+        <div class="judul-panel">
+          <h3>Kategori</h3>
+          <button class="btn btn-sm" onclick="bukaFormKategori()">+ Tambah Kategori</button>
+        </div>
+        <table>
+          <thead><tr><th>Nama</th><th>Deskripsi</th><th>Jumlah Subkategori</th><th>Aksi</th></tr></thead>
+          <tbody id="tabel-kategori"></tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <div class="judul-panel">
+          <h3>Subkategori</h3>
+          <button class="btn btn-sm" onclick="bukaFormSubkategori()">+ Tambah Subkategori</button>
+        </div>
+        <table>
+          <thead><tr><th>Nama</th><th>Kategori Induk</th><th>Aksi</th></tr></thead>
+          <tbody id="tabel-subkategori"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PESANAN (L-28..L-30) -->
+    <div id="page-pesanan" style="display:none">
+      <div class="panel">
+        <div class="judul-panel"><h3>Daftar Pesanan</h3></div>
+        <div class="tab-bar" id="tab-pesanan"></div>
+        <div class="search-bar">
+          <input type="text" id="cari-pesanan" placeholder="Cari no. pesanan / nama pelanggan..." oninput="muatPesanan()">
+        </div>
+        <table>
+          <thead><tr><th>No. Pesanan</th><th>Pelanggan</th><th>Tanggal</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="tabel-pesanan"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PEMBAYARAN (L-31..L-33) -->
+    <div id="page-pembayaran" style="display:none">
+      <div class="panel">
+        <div class="judul-panel"><h3>Pembayaran Menunggu Verifikasi</h3></div>
+        <table>
+          <thead><tr><th>No. Pesanan</th><th>Pelanggan</th><th>Waktu Unggah</th><th>Bukti</th><th>Aksi</th></tr></thead>
+          <tbody id="tabel-pembayaran"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REKAP (L-34) -->
+    <div id="page-rekap" style="display:none">
+      <div class="panel">
+        <div class="judul-panel">
+          <h3>Rekap Pesanan Bulanan</h3>
+          <div>
+            <select id="rekap-bulan" style="width:auto; margin:0"></select>
+            <select id="rekap-tahun" style="width:auto; margin:0"></select>
+            <button class="btn btn-sm" onclick="muatRekap()">Tampilkan</button>
+          </div>
+        </div>
+        <div id="rekap-isi"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PRODUK -->
+<div class="modal" id="modal-produk">
+  <div class="modal-konten">
+    <h3 id="judul-modal-produk">Tambah Produk</h3>
+    <input type="hidden" id="f-id-produk">
+    <label>Nama Produk *</label><input type="text" id="f-nama-produk">
+    <label>Subkategori *</label><select id="f-subkategori"></select>
+    <label>Deskripsi *</label><textarea id="f-deskripsi" rows="3"></textarea>
+    <label>Spesifikasi / Kecocokan Penggunaan</label><textarea id="f-spesifikasi" rows="2"></textarea>
+    <label>Harga (Rp) *</label><input type="number" id="f-harga" min="0">
+    <label>Gambar Produk (jpg/png/webp)</label><input type="file" id="f-gambar" accept="image/*">
+    <label>Status</label><select id="f-status"><option value="1">Tersedia</option><option value="0">Tidak Tersedia</option></select>
+    <div class="modal-aksi">
+      <button class="btn btn-outline" onclick="tutupModal('modal-produk')">Batal</button>
+      <button class="btn" onclick="simpanProduk()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL KATEGORI -->
+<div class="modal" id="modal-kategori">
+  <div class="modal-konten">
+    <h3 id="judul-modal-kategori">Tambah Kategori</h3>
+    <input type="hidden" id="f-id-kategori">
+    <label>Nama Kategori *</label><input type="text" id="f-nama-kategori">
+    <label>Deskripsi</label><textarea id="f-deskripsi-kategori" rows="2"></textarea>
+    <div class="modal-aksi">
+      <button class="btn btn-outline" onclick="tutupModal('modal-kategori')">Batal</button>
+      <button class="btn" onclick="simpanKategori()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SUBKATEGORI -->
+<div class="modal" id="modal-subkategori">
+  <div class="modal-konten">
+    <h3 id="judul-modal-subkategori">Tambah Subkategori</h3>
+    <input type="hidden" id="f-id-subkategori">
+    <label>Kategori Induk *</label><select id="f-kategori-induk"></select>
+    <label>Nama Subkategori *</label><input type="text" id="f-nama-subkategori">
+    <div class="modal-aksi">
+      <button class="btn btn-outline" onclick="tutupModal('modal-subkategori')">Batal</button>
+      <button class="btn" onclick="simpanSubkategori()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETAIL PESANAN -->
+<div class="modal" id="modal-pesanan">
+  <div class="modal-konten" style="width:560px">
+    <h3>Detail Pesanan</h3>
+    <div id="isi-modal-pesanan"></div>
+    <div class="modal-aksi">
+      <button class="btn btn-outline" onclick="tutupModal('modal-pesanan')">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL UBAH PASSWORD ADMIN -->
+<div class="modal" id="modal-password">
+  <div class="modal-konten" style="width:440px">
+    <h3>Ubah Password</h3>
+    <p style="font-size:13px;color:var(--abu);margin-bottom:16px" id="password-info"></p>
+    <label>Password Lama *</label>
+    <input type="password" id="pw-lama" placeholder="Masukkan password saat ini" autocomplete="current-password">
+    <label>Password Baru *</label>
+    <input type="password" id="pw-baru" placeholder="Minimal 6 karakter" autocomplete="new-password">
+    <label>Ulangi Password Baru *</label>
+    <input type="password" id="pw-ulang" placeholder="Ketik ulang password baru" autocomplete="new-password">
+    <p id="pw-error" style="color:var(--merah);font-size:12px;margin-top:8px;display:none"></p>
+    <div class="modal-aksi">
+      <button class="btn btn-outline" onclick="tutupModal('modal-password')">Batal</button>
+      <button class="btn" id="pw-tombol" onclick="simpanPassword()">Simpan Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIALOG KUSTOM -->
+<div class="dialog-overlay" id="dialog-overlay">
+  <div class="dialog-box" role="dialog" aria-modal="true">
+    <div class="dialog-header">
+      <div class="dialog-icon info" id="dialog-icon">i</div>
+      <div class="dialog-body">
+        <h4 id="dialog-judul">Informasi</h4>
+        <p id="dialog-pesan"></p>
+        <div id="dialog-input-wrap" style="display:none">
+          <label id="dialog-input-label"></label>
+          <textarea id="dialog-input" rows="3" style="margin-bottom:0"></textarea>
+          <p id="dialog-input-error" style="color:var(--merah);font-size:12px;margin-top:6px;display:none"></p>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-ghost" id="dialog-batal" onclick="tutupDialog(false)">Batal</button>
+      <button class="btn" id="dialog-oke" onclick="tutupDialog(true)">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = location.href.replace(/admin\/index\.html.*$/, '') + 'backend/api';
+let admin = null;
+let daftarKategori = [], daftarSubkategori = [];
+let statusFilter = 'Semua';
+
+// ===== UTIL =====
+function rupiah(n) { return 'Rp' + Number(n).toLocaleString('id-ID'); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 3000);
+}
+async function api(path, opt = {}) {
+  const res = await fetch(`${API}/${path}`, {
+    headers: {'Content-Type': 'application/json'},
+    ...opt,
+    body: opt.body ? JSON.stringify(opt.body) : undefined,
+  });
+  return res.json();
+}
+// ===== DIALOG KUSTOM (pengganti alert / confirm / prompt browser) =====
+let _dialogResolve = null;
+let _dialogButuhInput = false;
+
+const IKON_DIALOG = {
+  info:   { kelas: 'info',   isi: 'i' },
+  sukses: { kelas: 'sukses', isi: '✓' },
+  bahaya: { kelas: 'bahaya', isi: '!' },
+  tanya:  { kelas: 'tanya',  isi: '?' },
+};
+
+function bukaDialog({ judul, pesan, jenis = 'info', tombolOke = 'OK', tombolBatal = 'Batal', tampilkanBatal = false, input = null }) {
+  return new Promise((resolve) => {
+    _dialogResolve = resolve;
+    _dialogButuhInput = !!input;
+    document.getElementById('dialog-judul').textContent = judul || 'Informasi';
+    document.getElementById('dialog-pesan').innerHTML = (pesan || '').replace(/\n/g, '<br>');
+    const ikon = IKON_DIALOG[jenis] || IKON_DIALOG.info;
+    const elIkon = document.getElementById('dialog-icon');
+    elIkon.className = 'dialog-icon ' + ikon.kelas;
+    elIkon.textContent = ikon.isi;
+    document.getElementById('dialog-oke').textContent = tombolOke;
+    document.getElementById('dialog-batal').textContent = tombolBatal;
+    document.getElementById('dialog-batal').style.display = tampilkanBatal ? 'inline-block' : 'none';
+
+    const wrap = document.getElementById('dialog-input-wrap');
+    const inp = document.getElementById('dialog-input');
+    document.getElementById('dialog-input-error').style.display = 'none';
+    if (input) {
+      wrap.style.display = 'block';
+      document.getElementById('dialog-input-label').textContent = input.label || '';
+      inp.placeholder = input.placeholder || '';
+      inp.value = input.nilai || '';
+    } else {
+      wrap.style.display = 'none';
+      inp.value = '';
+    }
+    document.getElementById('dialog-overlay').classList.add('aktif');
+    if (input) setTimeout(() => inp.focus(), 50);
+    else setTimeout(() => document.getElementById('dialog-oke').focus(), 50);
+  });
+}
+
+function tutupDialog(oke) {
+  if (!_dialogResolve) return;
+  let nilai = true;
+  if (oke) {
+    if (_dialogButuhInput) {
+      const inp = document.getElementById('dialog-input');
+      nilai = inp.value.trim();
+      if (!nilai) {
+        const err = document.getElementById('dialog-input-error');
+        err.textContent = 'Kolom ini wajib diisi.';
+        err.style.display = 'block';
+        inp.focus();
+        return;
+      }
+    }
+  } else {
+    nilai = _dialogButuhInput ? null : false;
+  }
+  document.getElementById('dialog-overlay').classList.remove('aktif');
+  const r = _dialogResolve;
+  _dialogResolve = null;
+  r(nilai);
+}
+
+// Enter untuk OK, Esc untuk batal
+document.addEventListener('keydown', (e) => {
+  if (!document.getElementById('dialog-overlay').classList.contains('aktif')) return;
+  if (e.key === 'Escape') {
+    // Jika dialog hanya tombol OK (informasi), tutup dengan OK
+    const batalTersembunyi = document.getElementById('dialog-batal').style.display === 'none';
+    tutupDialog(!batalTersembunyi);
+  }
+  if (e.key === 'Enter' && e.target.id === 'dialog-input' && !e.shiftKey) {
+    e.preventDefault();
+    tutupDialog(true);
+  }
+});
+// Klik latar untuk menutup dialog
+document.getElementById('dialog-overlay').addEventListener('click', (e) => {
+  if (e.target.id === 'dialog-overlay') {
+    const batalTersembunyi = document.getElementById('dialog-batal').style.display === 'none';
+    tutupDialog(!batalTersembunyi);
+  }
+});
+
+// Pembungkus singkat
+function infoDialog(pesan, judul = 'Informasi') {
+  return bukaDialog({ judul, pesan, jenis: 'info' });
+}
+function suksesDialog(pesan, judul = 'Berhasil') {
+  return bukaDialog({ judul, pesan, jenis: 'sukses', tombolOke: 'Selesai' });
+}
+function errorDialog(pesan, judul = 'Perhatian') {
+  return bukaDialog({ judul, pesan, jenis: 'bahaya', tombolOke: 'Tutup' });
+}
+function konfirmasiDialog(pesan, { judul = 'Konfirmasi', tombolOke = 'Ya, Lanjutkan', tombolBatal = 'Batal', jenis = 'tanya' } = {}) {
+  return bukaDialog({ judul, pesan, jenis, tombolOke, tombolBatal, tampilkanBatal: true });
+}
+function inputDialog({ judul = 'Input', pesan = '', label = '', placeholder = '' }) {
+  return bukaDialog({ judul, pesan, jenis: 'tanya', label, tombolOke: 'Simpan',
+    tombolBatal: 'Batal', tampilkanBatal: true, input: { label, placeholder } });
+}
+
+function tutupModal(id) { document.getElementById(id).classList.remove('aktif'); }
+
+// ===== LOGIN (UC-13) =====
+async function loginAdmin() {
+  const u = document.getElementById('login-username').value.trim();
+  const p = document.getElementById('login-password').value;
+  if (!u || !p) { errorDialog('Username dan password wajib diisi'); return; }
+  let res;
+  try {
+    res = await api('admin_auth.php?action=login', {
+      method: 'POST',
+      body: { nama_pengguna: u, kata_sandi: p },
+    });
+  } catch (e) {
+    errorDialog('Tidak dapat terhubung ke server. Pastikan Apache & MySQL jalan, dan halaman dibuka via http://localhost (bukan file://).');
+    return;
+  }
+  if (res && res.sukses) {
+    admin = res.admin;
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('user-info').textContent = `Masuk sebagai ${admin.nama_admin} (${admin.peran})`;
+    muatDashboard();
+  } else {
+    errorDialog((res && res.pesan) || 'Login gagal', 'Login Gagal');
+  }
+}
+function logout() { location.reload(); }
+
+// ===== UBAH PASSWORD ADMIN =====
+function bukaUbahPassword() {
+  if (!admin) return;
+  ['pw-lama', 'pw-baru', 'pw-ulang'].forEach(id => document.getElementById(id).value = '');
+  const err = document.getElementById('pw-error');
+  err.style.display = 'none';
+  document.getElementById('password-info').textContent =
+    `Masuk sebagai ${admin.nama_admin} (${admin.nama_pengguna}). Masukkan password lama untuk membuat password baru.`;
+  document.getElementById('modal-password').classList.add('aktif');
+  setTimeout(() => document.getElementById('pw-lama').focus(), 50);
+}
+
+function tampilErrorPassword(pesan) {
+  const err = document.getElementById('pw-error');
+  err.textContent = pesan;
+  err.style.display = 'block';
+}
+
+async function simpanPassword() {
+  const lama = document.getElementById('pw-lama').value;
+  const baru = document.getElementById('pw-baru').value;
+  const ulang = document.getElementById('pw-ulang').value;
+  const tombol = document.getElementById('pw-tombol');
+
+  if (!lama) return tampilErrorPassword('Password lama wajib diisi.');
+  if (!baru) return tampilErrorPassword('Password baru wajib diisi.');
+  if (baru.length < 6) return tampilErrorPassword('Password baru minimal 6 karakter.');
+  if (baru === lama) return tampilErrorPassword('Password baru harus berbeda dari password lama.');
+  if (baru !== ulang) return tampilErrorPassword('Konfirmasi password baru tidak sama.');
+
+  tombol.disabled = true;
+  tombol.textContent = 'Menyimpan...';
+  let res;
+  try {
+    res = await api(`admin_auth.php?action=password&id_admin=${admin.id_admin}`, {
+      method: 'PUT',
+      body: { kata_sandi_lama: lama, kata_sandi_baru: baru },
+    });
+  } catch (e) {
+    res = { sukses: false, pesan: 'Tidak dapat terhubung ke server.' };
+  }
+  tombol.disabled = false;
+  tombol.textContent = 'Simpan Password';
+
+  if (res && res.sukses) {
+    tutupModal('modal-password');
+    suksesDialog('Password berhasil diubah. Gunakan password baru saat login berikutnya.', 'Password Diubah');
+  } else {
+    tampilErrorPassword((res && res.pesan) || 'Password gagal diubah.');
+  }
+}
+
+// Enter di kolom password untuk submit
+['pw-lama', 'pw-baru', 'pw-ulang'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); simpanPassword(); }
+  });
+});
+
+// ===== NAVIGASI =====
+function showPage(page, el) {
+  document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('aktif'));
+  el.classList.add('aktif');
+  const judul = { dashboard: 'Dashboard', produk: 'Kelola Produk', kategori: 'Kategori & Subkategori',
+    pesanan: 'Pesanan', pembayaran: 'Verifikasi Pembayaran', rekap: 'Rekap Pesanan Bulanan' };
+  document.getElementById('page-title').textContent = judul[page];
+  ['dashboard','produk','kategori','pesanan','pembayaran','rekap'].forEach(p =>
+    document.getElementById(`page-${p}`).style.display = p === page ? 'block' : 'none');
+  if (page === 'dashboard') muatDashboard();
+  if (page === 'produk') muatProduk();
+  if (page === 'kategori') { muatKategori(); muatSubkategori(); }
+  if (page === 'pesanan') muatPesanan();
+  if (page === 'pembayaran') muatPembayaran();
+  if (page === 'rekap') initRekap();
+}
+
+// ===== DASHBOARD (UC-14) =====
+async function muatDashboard() {
+  const res = await api('dashboard.php');
+  if (!res.sukses) return;
+  const d = res.dashboard;
+  document.getElementById('ringkasan').innerHTML = `
+    <div class="kartu-ringkasan"><div class="angka">${d.jumlah_produk}</div><div class="label">Produk</div></div>
+    <div class="kartu-ringkasan"><div class="angka">${d.jumlah_kategori}</div><div class="label">Kategori</div></div>
+    <div class="kartu-ringkasan"><div class="angka">${d.jumlah_pesanan}</div><div class="label">Total Pesanan</div></div>
+    <div class="kartu-ringkasan"><div class="angka">${d.pesanan_menunggu_pembayaran}</div><div class="label">Menunggu Pembayaran</div></div>
+    <div class="kartu-ringkasan"><div class="angka">${d.pembayaran_menunggu_verifikasi}</div><div class="label">Pembayaran Perlu Verifikasi</div></div>
+    <div class="kartu-ringkasan"><div class="angka">${rupiah(d.pendapatan)}</div><div class="label">Pendapatan (Pesanan Aktif)</div></div>`;
+}
+
+// ===== PRODUK (UC-15) =====
+async function muatProduk() {
+  const q = document.getElementById('cari-produk').value;
+  const res = await api(`admin_produk.php?action=daftar&q=${encodeURIComponent(q)}`);
+  if (!res.sukses) return;
+  document.getElementById('tabel-produk').innerHTML = res.produk.map(p => `
+    <tr>
+      <td>${p.gambar ? `<img class="img-thumb" src="${API}/uploads.php?file=produk/${p.gambar}">` : '<div class="img-thumb"></div>'}</td>
+      <td><b>${p.nama_produk}</b><br><small style="color:var(--abu)">PRD-${p.id_produk}</small></td>
+      <td>${p.nama_kategori} > ${p.nama_subkategori}</td>
+      <td>${rupiah(p.harga)}</td>
+      <td><span class="badge ${p.status_tersedia ? 'badge-hijau' : 'badge-merah'}">${p.status_tersedia ? 'Tersedia' : 'Habis'}</span></td>
+      <td><div class="aksi-cell">
+        <button class="btn btn-sm btn-outline" onclick='bukaFormProduk(${JSON.stringify(p)})'>Ubah</button>
+        <button class="btn btn-sm btn-merah" onclick="hapusProduk(${p.id_produk})">Hapus</button>
+      </div></td>
+  </tr>`).join('') || '<tr><td colspan="6" class="kosong">Belum ada produk</td></tr>';
+}
+
+async function muatSubkategoriUntukForm() {
+  const res = await api('admin_kategori.php?action=subkategori_daftar');
+  if (!res.sukses) return;
+  daftarSubkategori = res.subkategori;
+  document.getElementById('f-subkategori').innerHTML =
+    res.subkategori.map(s => `<option value="${s.id_subkategori}">${s.nama_kategori} > ${s.nama_subkategori}</option>`).join('');
+}
+
+async function bukaFormProduk(p = null) {
+  await muatSubkategoriUntukForm();
+  document.getElementById('judul-modal-produk').textContent = p ? 'Ubah Produk' : 'Tambah Produk';
+  document.getElementById('f-id-produk').value = p?.id_produk || '';
+  document.getElementById('f-nama-produk').value = p?.nama_produk || '';
+  document.getElementById('f-deskripsi').value = p?.deskripsi || '';
+  document.getElementById('f-spesifikasi').value = p?.spesifikasi || '';
+  document.getElementById('f-harga').value = p?.harga || '';
+  document.getElementById('f-status').value = p ? (p.status_tersedia ? '1' : '0') : '1';
+  if (p) document.getElementById('f-subkategori').value = p.id_subkategori;
+  document.getElementById('modal-produk').classList.add('aktif');
+}
+
+async function simpanProduk() {
+  const id = document.getElementById('f-id-produk').value;
+  const fileInput = document.getElementById('f-gambar');
+  const file = fileInput.files[0];
+
+  if (!id) {
+    // TAMBAH: selalu pakai FormData (existing logic)
+    const body = {
+      id_subkategori: +document.getElementById('f-subkategori').value,
+      nama_produk: document.getElementById('f-nama-produk').value,
+      deskripsi: document.getElementById('f-deskripsi').value,
+      spesifikasi: document.getElementById('f-spesifikasi').value,
+      harga: +document.getElementById('f-harga').value,
+      status_tersedia: +document.getElementById('f-status').value,
+      id_admin: admin.id_admin,
+    };
+    if (!body.nama_produk || !body.deskripsi || !body.harga) { errorDialog('Nama produk, deskripsi, dan harga wajib diisi'); return; }
+    if (body.harga <= 0) { errorDialog('Harga harus lebih dari 0', 'Data Tidak Valid'); return; }
+
+    const fd = new FormData();
+    Object.entries(body).forEach(([k, v]) => fd.append(k, v));
+    if (file) fd.append('gambar', file);
+    const r = await fetch(`${API}/admin_produk.php?action=tambah`, { method: 'POST', body: fd });
+    const res = await r.json();
+    toast(res.pesan || 'Selesai');
+    if (res.sukses) { tutupModal('modal-produk'); muatProduk(); }
+    return;
+  }
+
+  // UBAH
+  const body = {
+    id_subkategori: +document.getElementById('f-subkategori').value,
+    nama_produk: document.getElementById('f-nama-produk').value,
+    deskripsi: document.getElementById('f-deskripsi').value,
+    spesifikasi: document.getElementById('f-spesifikasi').value,
+    harga: +document.getElementById('f-harga').value,
+    status_tersedia: +document.getElementById('f-status').value,
+    id_admin: admin.id_admin,
+  };
+  if (!body.nama_produk || !body.deskripsi || !body.harga) { errorDialog('Nama produk, deskripsi, dan harga wajib diisi'); return; }
+  if (body.harga <= 0) { errorDialog('Harga harus lebih dari 0', 'Data Tidak Valid'); return; }
+
+  let res;
+  if (file) {
+    // Ada file baru: kirim FormData (POST, bukan PUT)
+    const fd = new FormData();
+    Object.entries(body).forEach(([k, v]) => fd.append(k, v));
+    fd.append('gambar', file);
+    const r = await fetch(`${API}/admin_produk.php?action=ubah&id_produk=${id}`, { method: 'POST', body: fd });
+    res = await r.json();
+  } else {
+    // Tanpa file: JSON seperti biasa
+    res = await api(`admin_produk.php?action=ubah&id_produk=${id}`, { method: 'PUT', body });
+  }
+  toast(res.pesan || 'Selesai');
+  if (res.sukses) { tutupModal('modal-produk'); muatProduk(); }
+}
+
+async function hapusProduk(id) {
+  const oke = await konfirmasiDialog('Produk ini akan dihapus permanen dan tidak dapat dikembalikan.', {
+    judul: 'Hapus Produk?', tombolOke: 'Ya, Hapus', jenis: 'bahaya',
+  });
+  if (!oke) return;
+  const res = await api(`admin_produk.php?action=hapus&id_produk=${id}`, { method: 'DELETE' });
+  if (res.sukses) suksesDialog(res.pesan || 'Produk berhasil dihapus');
+  else errorDialog(res.pesan || 'Gagal menghapus produk', 'Gagal');
+  muatProduk();
+}
+
+// ===== KATEGORI (UC-16, UC-17) =====
+async function muatKategori() {
+  const res = await api('admin_kategori.php?action=kategori_daftar');
+  if (!res.sukses) return;
+  daftarKategori = res.kategori;
+  document.getElementById('tabel-kategori').innerHTML = res.kategori.map(k => `
+    <tr><td><b>${k.nama_kategori}</b></td><td>${k.deskripsi || '-'}</td><td>${k.jumlah_subkategori}</td>
+    <td><div class="aksi-cell">
+      <button class="btn btn-sm btn-outline" onclick='bukaFormKategori(${JSON.stringify(k)})'>Ubah</button>
+      <button class="btn btn-sm btn-merah" onclick="hapusKategori(${k.id_kategori})">Hapus</button>
+    </div></td></tr>`).join('');
+}
+
+function bukaFormKategori(k = null) {
+  document.getElementById('judul-modal-kategori').textContent = k ? 'Ubah Kategori' : 'Tambah Kategori';
+  document.getElementById('f-id-kategori').value = k?.id_kategori || '';
+  document.getElementById('f-nama-kategori').value = k?.nama_kategori || '';
+  document.getElementById('f-deskripsi-kategori').value = k?.deskripsi || '';
+  document.getElementById('modal-kategori').classList.add('aktif');
+}
+
+async function simpanKategori() {
+  const id = document.getElementById('f-id-kategori').value;
+  const body = {
+    nama_kategori: document.getElementById('f-nama-kategori').value,
+    deskripsi: document.getElementById('f-deskripsi-kategori').value,
+    id_admin: admin.id_admin,
+  };
+  if (!body.nama_kategori) { errorDialog('Nama kategori wajib diisi'); return; }
+  const res = id
+    ? await api(`admin_kategori.php?action=kategori_ubah&id_kategori=${id}`, { method: 'PUT', body })
+    : await api('admin_kategori.php?action=kategori_tambah', { method: 'POST', body });
+  toast(res.pesan || 'Selesai');
+  if (res.sukses) { tutupModal('modal-kategori'); muatKategori(); }
+}
+
+async function hapusKategori(id) {
+  const oke = await konfirmasiDialog('Kategori ini akan dihapus permanen beserta semua subkategori di dalamnya.', {
+    judul: 'Hapus Kategori?', tombolOke: 'Ya, Hapus', jenis: 'bahaya',
+  });
+  if (!oke) return;
+  const res = await api(`admin_kategori.php?action=kategori_hapus&id_kategori=${id}`, { method: 'DELETE' });
+  if (res.sukses) suksesDialog(res.pesan || 'Kategori berhasil dihapus');
+  else errorDialog(res.pesan || 'Gagal menghapus kategori', 'Gagal');
+  muatKategori();
+}
+
+async function muatSubkategori() {
+  const res = await api('admin_kategori.php?action=subkategori_daftar');
+  if (!res.sukses) return;
+  document.getElementById('tabel-subkategori').innerHTML = res.subkategori.map(s => `
+    <tr><td><b>${s.nama_subkategori}</b></td><td>${s.nama_kategori}</td>
+    <td><div class="aksi-cell">
+      <button class="btn btn-sm btn-outline" onclick='bukaFormSubkategori(${JSON.stringify(s)})'>Ubah</button>
+      <button class="btn btn-sm btn-merah" onclick="hapusSubkategori(${s.id_subkategori})">Hapus</button>
+    </div></td></tr>`).join('');
+}
+
+function bukaFormSubkategori(s = null) {
+  document.getElementById('f-kategori-induk').innerHTML =
+    daftarKategori.map(k => `<option value="${k.id_kategori}">${k.nama_kategori}</option>`).join('');
+  document.getElementById('judul-modal-subkategori').textContent = s ? 'Ubah Subkategori' : 'Tambah Subkategori';
+  document.getElementById('f-id-subkategori').value = s?.id_subkategori || '';
+  document.getElementById('f-nama-subkategori').value = s?.nama_subkategori || '';
+  if (s) document.getElementById('f-kategori-induk').value = s.id_kategori;
+  document.getElementById('modal-subkategori').classList.add('aktif');
+}
+
+async function simpanSubkategori() {
+  const id = document.getElementById('f-id-subkategori').value;
+  const body = {
+    id_kategori: +document.getElementById('f-kategori-induk').value,
+    nama_subkategori: document.getElementById('f-nama-subkategori').value,
+  };
+  if (!body.nama_subkategori) { errorDialog('Nama subkategori wajib diisi'); return; }
+  const res = id
+    ? await api(`admin_kategori.php?action=subkategori_ubah&id_subkategori=${id}`, { method: 'PUT', body })
+    : await api('admin_kategori.php?action=subkategori_tambah', { method: 'POST', body });
+  toast(res.pesan || 'Selesai');
+  if (res.sukses) { tutupModal('modal-subkategori'); muatSubkategori(); muatKategori(); }
+}
+
+async function hapusSubkategori(id) {
+  const oke = await konfirmasiDialog('Subkategori ini akan dihapus permanen.', {
+    judul: 'Hapus Subkategori?', tombolOke: 'Ya, Hapus', jenis: 'bahaya',
+  });
+  if (!oke) return;
+  const res = await api(`admin_kategori.php?action=subkategori_hapus&id_subkategori=${id}`, { method: 'DELETE' });
+  if (res.sukses) suksesDialog(res.pesan || 'Subkategori berhasil dihapus');
+  else errorDialog(res.pesan || 'Gagal menghapus subkategori', 'Gagal');
+  muatSubkategori();
+}
+
+// ===== PESANAN (UC-18..19) =====
+async function muatPesanan() {
+  const q = document.getElementById('cari-pesanan').value;
+  const res = await api(`admin_pesanan.php?action=daftar&status=${statusFilter}&q=${encodeURIComponent(q)}`);
+  if (!res.sukses) return;
+  // Tab status
+  const statusList = ['Semua', 'Menunggu Pembayaran', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'];
+  document.getElementById('tab-pesanan').innerHTML = statusList.map(s =>
+    `<button class="${s === statusFilter ? 'aktif' : ''}" onclick="setStatusFilter('${s}')">${s}</button>`).join('');
+  document.getElementById('tabel-pesanan').innerHTML = res.pesanan.map(p => {
+    const warna = p.status_pesanan === 'Selesai' ? 'badge-hijau' : p.status_pesanan === 'Dibatalkan' ? 'badge-merah' : 'badge-biru';
+    return `<tr>
+      <td><b>${p.no_pesanan}</b>${p.ada_menunggu_verifikasi ? ' <span class="badge badge-merah">Ada Verifikasi</span>' : ''}</td>
+      <td>${p.nama_pelanggan}</td>
+      <td>${p.tanggal_pesanan}</td>
+      <td>${rupiah(p.total_pesanan)}</td>
+      <td><span class="badge ${warna}">${p.status_pesanan}</span></td>
+      <td><button class="btn btn-sm btn-outline" onclick="bukaDetailPesanan('${p.no_pesanan}')">Detail</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" class="kosong">Belum ada pesanan</td></tr>';
+}
+function setStatusFilter(s) { statusFilter = s; muatPesanan(); }
+
+async function bukaDetailPesanan(no) {
+  const res = await api(`admin_pesanan.php?action=detail&no_pesanan=${encodeURIComponent(no)}`);
+  if (!res.sukses) { toast(res.pesan || 'Gagal'); return; }
+  const p = res.pesanan;
+  const items = res.items.map(it =>
+    `<tr><td>${it.nama_produk} ${it.ukuran ? `(${it.ukuran}, ${it.warna_finishing || '-'})` : ''}</td>
+     <td>${it.jumlah}</td><td>${rupiah(it.harga_saat_pesan)}</td><td>${rupiah(it.subtotal)}</td></tr>`).join('');
+  const statusList = ['Menunggu Pembayaran', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'];
+  document.getElementById('isi-modal-pesanan').innerHTML = `
+    <p><b>${p.no_pesanan}</b> - ${p.tanggal_pesanan}</p>
+    <p>Pelanggan: ${p.nama_pelanggan} (${p.email}, ${p.no_telepon})</p>
+    <p>Penerima: ${p.nama_penerima}, ${p.kontak_pelanggan}</p>
+    <p>Alamat: ${p.alamat_pengiriman}</p>
+    <p>Pengiriman: ${p.metode_pengiriman} ${p.nomor_resi ? `(Resi: ${p.nomor_resi})` : ''}</p>
+    <p>Status: <span class="badge badge-biru">${p.status_pesanan}</span> | Pembayaran: ${p.status_pesanan}</p>
+    <table style="margin:12px 0"><thead><tr><th>Produk</th><th>Jumlah</th><th>Harga</th><th>Subtotal</th></tr></thead><tbody>${items}</tbody></table>
+    <p style="text-align:right"><b>Total: ${rupiah(p.total_pesanan)}</b></p>
+    <label>Ubah Status Pesanan</label>
+    <select id="ubah-status">
+      ${statusList.map(s => `<option ${s === p.status_pesanan ? 'selected' : ''}>${s}</option>`).join('')}
+    </select>
+    <label>Nomor Resi (untuk status Dikirim)</label>
+    <input type="text" id="ubah-resi" value="${p.nomor_resi || ''}">
+    <div class="modal-aksi">
+      <button class="btn" onclick="simpanStatusPesanan('${p.no_pesanan}')">Simpan Status</button>
+    </div>`;
+  document.getElementById('modal-pesanan').classList.add('aktif');
+}
+
+async function simpanStatusPesanan(no) {
+  const res = await api(`admin_pesanan.php?action=status&no_pesanan=${encodeURIComponent(no)}`, {
+    method: 'PUT',
+    body: { status_pesanan: document.getElementById('ubah-status').value,
+            nomor_resi: document.getElementById('ubah-resi').value,
+            id_admin: admin.id_admin },
+  });
+  toast(res.pesan || 'Selesai');
+  if (res.sukses) { tutupModal('modal-pesanan'); muatPesanan(); }
+}
+
+// ===== VERIFIKASI PEMBAYARAN (UC-20) =====
+async function muatPembayaran() {
+  const res = await api('admin_pesanan.php?action=pembayaran_menunggu');
+  if (!res.sukses) return;
+  document.getElementById('tabel-pembayaran').innerHTML = res.pembayaran.map(p => `
+    <tr>
+      <td><b>${p.no_pesanan}</b><br><small>${rupiah(p.total_pesanan)}</small></td>
+      <td>${p.nama_pelanggan}</td>
+      <td>${p.tanggal_upload}</td>
+      <td><img class="img-thumb" style="width:60px;height:60px" src="${API}/uploads.php?file=bukti/${p.bukti_pembayaran}"
+           onclick="lihatBukti('${p.bukti_pembayaran}')" style="cursor:pointer"></td>
+      <td><div class="aksi-cell">
+        <button class="btn btn-sm btn-hijau" onclick="verifikasi(${p.id_pembayaran}, 'konfirmasi')">Konfirmasi</button>
+        <button class="btn btn-sm btn-merah" onclick="verifikasi(${p.id_pembayaran}, 'tolak')">Tolak</button>
+      </div></td>
+  </tr>`).join('') || '<tr><td colspan="5" class="kosong">Tidak ada pembayaran menunggu verifikasi</td></tr>';
+}
+
+function lihatBukti(file) {
+  window.open(`${API}/uploads.php?file=bukti/${file}`, '_blank');
+}
+
+async function verifikasi(id, aksi) {
+  if (aksi === 'tolak') {
+    const alasan = await inputDialog({
+      judul: 'Tolak Pembayaran',
+      pesan: 'Tuliskan alasan penolakan agar pelanggan mengetahuinya.',
+      label: 'Alasan penolakan',
+      placeholder: 'Contoh: bukti transfer tidak terbaca',
+    });
+    if (!alasan) return;
+    const res = await api(`admin_pesanan.php?action=tolak_pembayaran&id_pembayaran=${id}`, {
+      method: 'PUT', body: { id_admin: admin.id_admin, keterangan: alasan } });
+    toast(res.pesan || 'Selesai');
+    if (res.sukses) { muatPembayaran(); muatPesanan(); }
+  } else {
+    const oke = await konfirmasiDialog('Pembayaran akan ditandai terkonfirmasi dan pesanan langsung diproses.', {
+      judul: 'Konfirmasi Pembayaran?', tombolOke: 'Ya, Konfirmasi', jenis: 'tanya' });
+    if (!oke) return;
+    const res = await api(`admin_pesanan.php?action=konfirmasi_pembayaran&id_pembayaran=${id}`, {
+      method: 'PUT', body: { id_admin: admin.id_admin } });
+    toast(res.pesan || 'Selesai');
+    if (res.sukses) { muatPembayaran(); muatPesanan(); }
+  }
+  muatPembayaran();
+}
+
+// ===== REKAP (UC-21) =====
+function initRekap() {
+  const bulan = document.getElementById('rekap-bulan');
+  const tahun = document.getElementById('rekap-tahun');
+  if (bulan.options.length === 0) {
+    const namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    bulan.innerHTML = namaBulan.map((b, i) => `<option value="${i + 1}">${b}</option>`).join('');
+    bulan.value = new Date().getMonth() + 1;
+    const th = new Date().getFullYear();
+    tahun.innerHTML = [th - 2, th - 1, th].map(t => `<option>${t}</option>`).join('');
+    tahun.value = th;
+    muatRekap();
+  }
+}
+
+async function muatRekap() {
+  const bulan = document.getElementById('rekap-bulan').value;
+  const tahun = document.getElementById('rekap-tahun').value;
+  const res = await api(`admin_pesanan.php?action=rekap&bulan=${bulan}&tahun=${tahun}`);
+  if (!res.sukses) { toast(res.pesan || 'Gagal'); return; }
+  const perStatus = res.per_status.map(s => `<tr><td>${s.status_pesanan}</td><td>${s.jumlah}</td></tr>`).join('');
+  const perProduk = res.per_produk.map(p =>
+    `<tr><td>${p.nama_produk}</td><td>${p.total_jumlah}</td><td>${rupiah(p.total_nilai)}</td></tr>`).join('');
+  document.getElementById('rekap-isi').innerHTML = `
+    <div class="ringkasan">
+      <div class="kartu-ringkasan"><div class="angka">${res.ringkasan.jumlah_pesanan}</div><div class="label">Jumlah Pesanan</div></div>
+      <div class="kartu-ringkasan"><div class="angka">${rupiah(res.ringkasan.total_transaksi)}</div><div class="label">Total Transaksi</div></div>
+    </div>
+    <div class="row-2">
+      <div><h4 style="margin-bottom:8px">Per Status</h4>
+        <table><thead><tr><th>Status</th><th>Jumlah</th></tr></thead><tbody>${perStatus}</tbody></table></div>
+      <div><h4 style="margin-bottom:8px">Per Produk</h4>
+        <table><thead><tr><th>Produk</th><th>Jumlah</th><th>Nilai</th></tr></thead><tbody>${perProduk}</tbody></table></div>
+    </div>`;
+}
+</script>
+</body>
+</html>
