@@ -194,7 +194,7 @@ class _ProdukListScreenState extends State<ProdukListScreen> {
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
-                      childAspectRatio: 0.62,
+                      mainAxisExtent: 302,
                       crossAxisSpacing: 14,
                       mainAxisSpacing: 14,
                     ),

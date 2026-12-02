@@ -291,10 +291,11 @@ class KartuProduk extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(15)),
+          ClipRRect(
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(15)),
+            child: AspectRatio(
+              aspectRatio: 1.25,
               child: GambarProduk(
                 url: gambar,
                 ikon: Icons.view_in_ar_outlined,
@@ -1108,14 +1109,9 @@ class TombolPil extends StatelessWidget {
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Flexible(
-                    child: Text(teks,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        softWrap: false,
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w700)),
-                  ),
+                  Text(teks,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w700)),
                   if (ikon != null) ...[
                     const SizedBox(width: 8),
                     ikon!,
@@ -1166,16 +1162,11 @@ class TombolGaris extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (ikon != null) ...[ikon!, const SizedBox(width: 8)],
-            Flexible(
-              child: Text(teks,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  softWrap: false,
-                  style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: warnaTeks)),
-            ),
+            Text(teks,
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: warnaTeks)),
           ],
         ),
       ),

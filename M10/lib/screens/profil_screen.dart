@@ -87,11 +87,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
   }
 
   Future<void> _bukaEdit() async {
-    // Kirim data sesi yang sudah tampil di layar ini supaya form Edit Profil
-    // langsung terisi dan bisa diketik, tanpa menunggu permintaan ke server.
-    final berubah = await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => EditProfilScreen(awal: _sesi),
-    ));
+    tampilkanToast(context, 'Membuka Edit Profil...');
+    final berubah = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const EditProfilScreen()));
     if (!mounted) return;
     if (berubah == true) await _muat();
   }
@@ -109,7 +107,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
         color: AppColors.biru,
         onRefresh: _muat,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 28),
+          padding: EdgeInsets.zero,
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             _kepala(),

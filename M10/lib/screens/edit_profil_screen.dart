@@ -3,15 +3,10 @@ import '../main.dart';
 import '../widgets/common.dart';
 
 // L-17 Edit Profil (UC-11)
-// Form sengaja TIDAK ditahan oleh proses memuat data. Data sesi yang sudah ada
-// langsung dipakai untuk mengisi form, lalu data terbaru diambil dari server di
-// latar belakang. Dengan begitu form selalu bisa diketik walaupun jaringan
-// lambat, server mati, atau sesi tersimpan belum lengkap.
+// Data diambil ulang dari server (auth.php?action=detail) supaya form selalu
+// berisi data terbaru, bukan cache shared_preferences yang bisa sudah usang.
 class EditProfilScreen extends StatefulWidget {
-  /// Data sesi awal dari halaman Profil (opsional) agar form langsung terisi.
-  final Map<String, dynamic>? awal;
-
-  const EditProfilScreen({super.key, this.awal});
+  const EditProfilScreen({super.key});
 
   @override
   State<EditProfilScreen> createState() => _EditProfilScreenState();
@@ -24,15 +19,7 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
   final _telepon = TextEditingController();
   final _alamat = TextEditingController();
 
-  // Nilai terakhir yang berasal dari sesi/server. Dipakai untuk mendeteksi
-  // apakah pengguna sudah mulai mengetik, supaya ketikannya tidak ditimpa
-  // saat respons server datang.
-  String _awalNama = '';
-  String _awalEmail = '';
-  String _awalTelepon = '';
-  String _awalAlamat = '';
-
-  bool _memuat = false; // indikator tipis saat menyegarkan data dari server
+  bool _memuat = true;
   bool _menyimpan = false;
   int? _id;
   String? _pesanGalat;
@@ -42,8 +29,7 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
     super.initState();
     // Avatar inisial ikut berubah saat nama diketik.
     _nama.addListener(_segarkanInisial);
-    _isiDariSesi(widget.awal);
-    _muatDataServer();
+    _isiData();
   }
 
   void _segarkanInisial() {
@@ -60,48 +46,29 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
     super.dispose();
   }
 
-  bool get _belumDiketik =>
-      _nama.text == _awalNama &&
-      _email.text == _awalEmail &&
-      _telepon.text == _awalTelepon &&
-      _alamat.text == _awalAlamat;
-
-  void _isiDariSesi(Map<String, dynamic>? sesi) {
-    if (sesi == null) return;
-    _id ??= keIntAtauNull(sesi['id_pelanggan']);
-    _awalNama = '${sesi['nama'] ?? ''}';
-    _awalEmail = '${sesi['email'] ?? ''}';
-    _awalTelepon = '${sesi['no_telepon'] ?? ''}';
-    _awalAlamat = '${sesi['alamat'] ?? ''}';
-    _nama.text = _awalNama;
-    _email.text = _awalEmail;
-    _telepon.text = _awalTelepon;
-    _alamat.text = _awalAlamat;
-  }
-
-  Future<void> _muatDataServer() async {
-    if (mounted) {
-      setState(() {
-        _memuat = true;
-        _pesanGalat = null;
-      });
-    }
+  Future<void> _isiData() async {
     try {
-      final sesi = widget.awal ?? await api.ambilSesi();
+      final sesi = await api.ambilSesi();
       if (!mounted) return;
       if (sesi == null) {
         setState(() {
           _memuat = false;
-          _pesanGalat = 'Sesi tidak ditemukan. Silakan masuk ulang.';
+          _pesanGalat = 'Sesi tidak ditemukan, silakan masuk ulang';
         });
         return;
       }
 
-      if (_id == null) {
-        setState(() => _isiDariSesi(sesi));
-      }
+      final id = keIntAtauNull(sesi['id_pelanggan']);
 
-      final id = _id;
+      // Tampilkan dulu isi sesi agar layar tidak kosong saat menunggu server.
+      setState(() {
+        _id = id;
+        _nama.text = '${sesi['nama'] ?? ''}';
+        _email.text = '${sesi['email'] ?? ''}';
+        _telepon.text = '${sesi['no_telepon'] ?? ''}';
+        _alamat.text = '${sesi['alamat'] ?? ''}';
+      });
+
       if (id == null) {
         setState(() => _memuat = false);
         return;
@@ -112,29 +79,21 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
       if (res['sukses'] == true && res['pelanggan'] is Map<String, dynamic>) {
         final p = res['pelanggan'] as Map<String, dynamic>;
         setState(() {
-          _id = keIntAtauNull(p['id_pelanggan']) ?? _id;
-          // Jangan timpa apa yang sudah diketik pengguna.
-          if (_belumDiketik) {
-            _awalNama = '${p['nama'] ?? _awalNama}';
-            _awalEmail = '${p['email'] ?? _awalEmail}';
-            _awalTelepon = '${p['no_telepon'] ?? _awalTelepon}';
-            _awalAlamat = '${p['alamat'] ?? _awalAlamat}';
-            _nama.text = _awalNama;
-            _email.text = _awalEmail;
-            _telepon.text = _awalTelepon;
-            _alamat.text = _awalAlamat;
-          }
+          _nama.text = '${p['nama'] ?? _nama.text}';
+          _email.text = '${p['email'] ?? _email.text}';
+          _telepon.text = '${p['no_telepon'] ?? _telepon.text}';
+          _alamat.text = '${p['alamat'] ?? ''}';
           _memuat = false;
         });
       } else {
-        // Server tidak terjangkau: form tetap bisa diedit dari data sesi.
+        // Server tidak terjangkau: tetap bisa mengedit dari data sesi.
         setState(() => _memuat = false);
       }
     } catch (_) {
       if (mounted) {
         setState(() {
           _memuat = false;
-          _pesanGalat = 'Data terbaru gagal dimuat. Form tetap bisa diedit.';
+          _pesanGalat = 'Gagal memuat data. Silakan coba lagi.';
         });
       }
     }
@@ -142,14 +101,7 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
 
   Future<void> _simpan() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-
-    // Cadangan: bila id belum didapat (mis. sesi lama), ambil ulang.
     if (_id == null) {
-      final sesi = await api.ambilSesi();
-      _id = keIntAtauNull(sesi?['id_pelanggan']);
-    }
-    if (_id == null) {
-      if (!mounted) return;
       tampilkanToast(context, 'Sesi tidak valid, silakan masuk ulang',
           ikon: Icons.error_outline);
       return;
@@ -158,46 +110,37 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _menyimpan = true);
 
-    try {
-      final res = await api.put('auth.php?action=profil&id_pelanggan=$_id', {
-        'nama': _nama.text.trim(),
-        'email': _email.text.trim(),
-        'no_telepon': _telepon.text.trim(),
-        'alamat': _alamat.text.trim(),
-      });
-      if (!mounted) return;
-      setState(() => _menyimpan = false);
+    final res = await api.put('auth.php?action=profil&id_pelanggan=$_id', {
+      'nama': _nama.text.trim(),
+      'email': _email.text.trim(),
+      'no_telepon': _telepon.text.trim(),
+      'alamat': _alamat.text.trim(),
+    });
+    if (!mounted) return;
+    setState(() => _menyimpan = false);
 
-      if (res['sukses'] == true) {
-        // Simpan sesi dari data yang dikembalikan server (sumber kebenaran),
-        // bukan dari teks yang diketik pengguna.
-        final lama = await api.ambilSesi();
-        if (lama != null && mounted) {
-          final baru = res['pelanggan'] is Map<String, dynamic>
-              ? res['pelanggan'] as Map<String, dynamic>
-              : <String, dynamic>{
-                  ...lama,
-                  'nama': _nama.text.trim(),
-                  'email': _email.text.trim(),
-                  'no_telepon': _telepon.text.trim(),
-                  'alamat': _alamat.text.trim(),
-                };
-          await api.simpanSesi(baru);
-        }
-        if (!mounted) return;
-        tampilkanToast(context, 'Profil berhasil diperbarui');
-        Navigator.of(context).pop(true);
-      } else {
-        tampilkanToast(
-            context, '${res['pesan'] ?? 'Gagal memperbarui profil'}',
-            ikon: Icons.error_outline);
+    if (res['sukses'] == true) {
+      // Simpan sesi dari data yang dikembalikan server (sumber kebenaran),
+      // bukan dari teks yang diketik pengguna.
+      final lama = await api.ambilSesi();
+      if (lama != null && mounted) {
+        final baru = res['pelanggan'] is Map<String, dynamic>
+            ? res['pelanggan'] as Map<String, dynamic>
+            : <String, dynamic>{
+                ...lama,
+                'nama': _nama.text.trim(),
+                'email': _email.text.trim(),
+                'no_telepon': _telepon.text.trim(),
+                'alamat': _alamat.text.trim(),
+              };
+        await api.simpanSesi(baru);
       }
-    } catch (_) {
-      // Tanpa ini, tombol Simpan akan tertahan nonaktif selamanya bila
-      // koneksi gagal (mis. timeout).
       if (!mounted) return;
-      setState(() => _menyimpan = false);
-      tampilkanToast(context, 'Gagal terhubung ke server. Coba lagi.',
+      tampilkanToast(context, 'Profil berhasil diperbarui');
+      Navigator.of(context).pop(true);
+    } else {
+      if (!mounted) return;
+      tampilkanToast(context, '${res['pesan'] ?? 'Gagal memperbarui profil'}',
           ikon: Icons.error_outline);
     }
   }
@@ -207,51 +150,31 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
     return Scaffold(
       backgroundColor: AppColors.latar,
       appBar: const AppBarPutih(judul: 'Edit Profil'),
-      body: Form(
-        key: _formKey,
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                children: [
-                  if (_memuat)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 10),
-                      child: LinearProgressIndicator(minHeight: 3),
-                    ),
-                  if (_pesanGalat != null) ...[
-                    _bannerGalat(_pesanGalat!),
-                    const SizedBox(height: 12),
-                  ],
-                  _kepala(),
-                  const SizedBox(height: 22),
-                  _kartuDataPribadi(),
-                  const SizedBox(height: 14),
-                  _kartuAlamat(),
-                ],
-              ),
-            ),
-            // Tombol simpan selalu terlihat dan ikut naik saat keyboard muncul.
-            Container(
-              color: Colors.white,
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-              child: SafeArea(
-                top: false,
-                child: TombolPil(
-                  teks: 'Simpan Perubahan',
-                  tinggi: 54,
-                  radius: 14,
-                  memuat: _menyimpan,
-                  onTap: _menyimpan ? null : _simpan,
+      body: _memuat
+          ? const Center(child: CircularProgressIndicator())
+          : _pesanGalat != null
+              ? _galat()
+              : Form(
+                  key: _formKey,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                    children: [
+                      _kepala(),
+                      const SizedBox(height: 22),
+                      _kartuDataPribadi(),
+                      const SizedBox(height: 14),
+                      _kartuAlamat(),
+                      const SizedBox(height: 24),
+                      TombolPil(
+                        teks: 'Simpan Perubahan',
+                        tinggi: 54,
+                        radius: 14,
+                        memuat: _menyimpan,
+                        onTap: _menyimpan ? null : _simpan,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -288,27 +211,6 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
     );
   }
 
-  Widget _bannerGalat(String pesan) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0x14D92D20),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline, size: 18, color: AppColors.merah),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(pesan,
-                style: const TextStyle(
-                    fontSize: 12.5, height: 1.4, color: AppColors.merah)),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ------------------------------------------------------------- kartu form
   Widget _kartuDataPribadi() {
     return KartuPutih(
@@ -326,9 +228,7 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
           const LabelField('Nama Lengkap'),
           TextFormField(
             controller: _nama,
-            enabled: !_menyimpan,
             textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.next,
             maxLength: 30,
             decoration: const InputDecoration(
               hintText: 'Nama lengkap',
@@ -345,9 +245,7 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
           const LabelField('Email'),
           TextFormField(
             controller: _email,
-            enabled: !_menyimpan,
             keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
             maxLength: 50,
             decoration: const InputDecoration(
               hintText: 'nama@email.com',
@@ -365,9 +263,7 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
           const LabelField('Nomor Telepon'),
           TextFormField(
             controller: _telepon,
-            enabled: !_menyimpan,
             keyboardType: TextInputType.phone,
-            textInputAction: TextInputAction.next,
             maxLength: 20,
             decoration: const InputDecoration(
               hintText: '08xxxxxxxxxx',
@@ -401,7 +297,6 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
           const SizedBox(height: 18),
           TextFormField(
             controller: _alamat,
-            enabled: !_menyimpan,
             maxLines: 4,
             maxLength: 1000,
             textCapitalization: TextCapitalization.sentences,
@@ -417,6 +312,31 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
             style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.teksAbu),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _galat() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: const BoxDecoration(
+                  color: Color(0x14D92D20), shape: BoxShape.circle),
+              child: const Icon(Icons.error_outline,
+                  size: 34, color: AppColors.merah),
+            ),
+            const SizedBox(height: 16),
+            Text(_pesanGalat!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14.5, color: AppColors.teksAbu)),
+          ],
+        ),
       ),
     );
   }
